@@ -40,6 +40,9 @@ rcsid[] = "$Id: i_x.c,v 1.6 1997/02/03 22:45:10 b1 Exp $";
 #include "doomdef.h"
 
 #include "i_raylib.h"
+#ifdef DOOM_NPU_STYLE
+#include "i_npu_style.h"
+#endif
 #if defined(DOOM_XR) || defined(__ANDROID__) || defined(__EMSCRIPTEN__)
 #include "i_xr.h"
 #endif
@@ -340,6 +343,9 @@ static byte	rgbabuffer[SCREENWIDTH*SCREENHEIGHT*4];
 
 void I_ShutdownGraphics(void)
 {
+#ifdef DOOM_NPU_STYLE
+    NPU_Style_Shutdown ();
+#endif
     RL_SetMouseGrab (0);
     RL_ShutdownVideo ();
 }
@@ -464,6 +470,21 @@ void I_FinishUpdate (void)
     for (i=0 ; i<SCREENWIDTH*SCREENHEIGHT ; i++, dst+=4)
 	memcpy (dst, &palette[*src++ * 4], 4);
 
+#ifdef DOOM_NPU_STYLE
+    if (NPU_Style_Active ())
+    {
+	int hud_active = (gamestate == GS_LEVEL && !automapactive);
+	const unsigned char* styled = NPU_Style_Process (rgbabuffer, hud_active);
+	if (styled)
+	{
+	    int out_w, out_h;
+	    NPU_Style_OutputSize (&out_w, &out_h);
+	    RL_PresentScaled (styled, out_w, out_h);
+	    return;
+	}
+    }
+#endif
+
     RL_Present (rgbabuffer);
 }
 
@@ -542,5 +563,38 @@ void I_InitGraphics(void)
 
 #ifdef DOOM_XR
     I_InitXR ();
+#endif
+#ifdef DOOM_NPU_STYLE
+    p = M_CheckParm ("-npu-style");
+    if (p && p < myargc - 1)
+    {
+	npu_style_config_t cfg;
+	memset (&cfg, 0, sizeof (cfg));
+	cfg.model_path = myargv[p + 1];
+	cfg.preserve_hud = M_CheckParm ("-npu-preserve-hud") != 0;
+	cfg.force_cpu = M_CheckParm ("-npu-cpu") != 0;
+	cfg.log_stats = M_CheckParm ("-npu-stats") != 0;
+	cfg.temporal_alpha = 0.0f;
+	cfg.strength = 1.0f;
+
+	p = M_CheckParm ("-npu-ort-dir");
+	if (p && p < myargc - 1)
+	    cfg.ort_dir = myargv[p + 1];
+	p = M_CheckParm ("-npu-temporal");
+	if (p && p < myargc - 1)
+	    cfg.temporal_alpha = (float)atof (myargv[p + 1]);
+	p = M_CheckParm ("-npu-strength");
+	if (p && p < myargc - 1)
+	    cfg.strength = (float)atof (myargv[p + 1]);
+	p = M_CheckParm ("-npu-dump");
+	if (p && p < myargc - 2)
+	{
+	    cfg.dump_dir = myargv[p + 1];
+	    cfg.dump_max = atoi (myargv[p + 2]);
+	}
+
+	if (!NPU_Style_Init (SCREENWIDTH, SCREENHEIGHT, &cfg))
+	    printf ("NPU-Style: unavailable, using standard renderer\n");
+    }
 #endif
 }
