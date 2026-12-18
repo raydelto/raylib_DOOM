@@ -103,6 +103,21 @@ if(WIN32)
   target_link_libraries(raylibdoom PRIVATE ws2_32)
   target_sources(raylibdoom PRIVATE ${DOOM_DIR}/i_win32.c)
 endif()
+
+# Optional Qualcomm Hexagon NPU real-time neural super-resolution
+# (Windows Arm64 + ONNX Runtime QNN EP, loaded dynamically at runtime).
+option(RAYLIB_DOOM_NPU
+  "Enable Snapdragon Hexagon NPU super-resolution (i_npu.c)" OFF)
+set(ONNXRUNTIME_INCLUDE_DIR "" CACHE PATH
+  "Directory containing onnxruntime_c_api.h (required when RAYLIB_DOOM_NPU=ON)")
+if(RAYLIB_DOOM_NPU)
+  if(NOT ONNXRUNTIME_INCLUDE_DIR)
+    message(FATAL_ERROR "RAYLIB_DOOM_NPU requires -DONNXRUNTIME_INCLUDE_DIR=<path to onnxruntime_c_api.h>")
+  endif()
+  target_sources(raylibdoom PRIVATE ${DOOM_DIR}/i_npu.c)
+  target_compile_definitions(raylibdoom PRIVATE DOOM_NPU)
+  target_include_directories(raylibdoom PRIVATE ${ONNXRUNTIME_INCLUDE_DIR})
+endif()
 if(APPLE)
   # i_main.c shows a dialog when raylibDOOM.app finds no IWAD.
   target_link_libraries(raylibdoom PRIVATE "-framework CoreFoundation")

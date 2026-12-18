@@ -40,6 +40,9 @@ rcsid[] = "$Id: i_x.c,v 1.6 1997/02/03 22:45:10 b1 Exp $";
 #include "doomdef.h"
 
 #include "i_raylib.h"
+#ifdef DOOM_NPU
+#include "i_npu.h"
+#endif
 #if defined(DOOM_XR) || defined(__ANDROID__) || defined(__EMSCRIPTEN__)
 #include "i_xr.h"
 #endif
@@ -340,6 +343,9 @@ static byte	rgbabuffer[SCREENWIDTH*SCREENHEIGHT*4];
 
 void I_ShutdownGraphics(void)
 {
+#ifdef DOOM_NPU
+    NPU_Shutdown ();
+#endif
     RL_SetMouseGrab (0);
     RL_ShutdownVideo ();
 }
@@ -464,6 +470,21 @@ void I_FinishUpdate (void)
     for (i=0 ; i<SCREENWIDTH*SCREENHEIGHT ; i++, dst+=4)
 	memcpy (dst, &palette[*src++ * 4], 4);
 
+#ifdef DOOM_NPU
+    if (NPU_Active ())
+    {
+	int hud_active = (gamestate == GS_LEVEL && !automapactive);
+	const unsigned char* upscaled = NPU_Upscale (rgbabuffer, hud_active);
+	if (upscaled)
+	{
+	    int out_w, out_h;
+	    NPU_OutputSize (&out_w, &out_h);
+	    RL_PresentScaled (upscaled, out_w, out_h);
+	    return;
+	}
+    }
+#endif
+
     RL_Present (rgbabuffer);
 }
 
@@ -542,5 +563,25 @@ void I_InitGraphics(void)
 
 #ifdef DOOM_XR
     I_InitXR ();
+#endif
+#ifdef DOOM_NPU
+    if (M_CheckParm ("-npu-upscale"))
+    {
+	const char* model_path = "quicksrnetmedium_320x200.onnx";
+	const char* ort_dir = NULL;
+	int preserve_hud = M_CheckParm ("-npu-preserve-hud") != 0;
+	int log_stats = M_CheckParm ("-npu-stats") != 0;
+
+	p = M_CheckParm ("-npu-model");
+	if (p && p < myargc - 1)
+	    model_path = myargv[p + 1];
+	p = M_CheckParm ("-npu-ort-dir");
+	if (p && p < myargc - 1)
+	    ort_dir = myargv[p + 1];
+
+	if (!NPU_Init (SCREENWIDTH, SCREENHEIGHT, model_path,
+		       ort_dir, preserve_hud, log_stats))
+	    printf ("NPU: unavailable, using standard renderer\n");
+    }
 #endif
 }

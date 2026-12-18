@@ -77,6 +77,11 @@ static int		screenheight;
 static RenderTexture2D	prescaled;
 static int		prescale;
 
+// Pre-upscaled framebuffer texture (used by optional NPU super-resolution).
+static Texture2D	scaledtex;
+static int		scaledw;
+static int		scaledh;
+
 #define MAXPRESCALE	8
 
 
@@ -124,6 +129,8 @@ void RL_ShutdownVideo (void)
     // While raylib's GL context, which the session uses, is alive.
     XR_Shutdown ();
 #endif
+    if (scaledw)
+	UnloadTexture (scaledtex);
     if (prescale)
 	UnloadRenderTexture (prescaled);
     UnloadTexture (screentex);
@@ -236,6 +243,53 @@ void RL_Present (const unsigned char* rgba)
     BeginDrawing ();
     ClearBackground (BLACK);
     DrawTexturePro (prescaled.texture, big, dst, (Vector2) { 0, 0 }, 0.0f, WHITE);
+#ifdef __ANDROID__
+    DrawTouchControls ();
+#endif
+    EndDrawing ();
+}
+
+
+void RL_PresentScaled (const unsigned char* rgba, int width, int height)
+{
+    float	winw;
+    float	winh;
+    float	w;
+    float	h;
+    Rectangle	src;
+    Rectangle	dst;
+
+    if (width != scaledw || height != scaledh)
+    {
+	if (scaledw)
+	    UnloadTexture (scaledtex);
+	Image blank = GenImageColor (width, height, BLACK);
+	scaledtex = LoadTextureFromImage (blank);
+	UnloadImage (blank);
+	SetTextureFilter (scaledtex, TEXTURE_FILTER_BILINEAR);
+	scaledw = width;
+	scaledh = height;
+    }
+
+    UpdateTexture (scaledtex, rgba);
+
+    // Letterbox to 4:3.
+    winw = (float)GetScreenWidth ();
+    winh = (float)GetScreenHeight ();
+    w = winw;
+    h = w * 3.0f / 4.0f;
+    if (h > winh)
+    {
+	h = winh;
+	w = h * 4.0f / 3.0f;
+    }
+
+    src = (Rectangle) { 0, 0, (float)width, (float)height };
+    dst = (Rectangle) { (winw - w) / 2, (winh - h) / 2, w, h };
+
+    BeginDrawing ();
+    ClearBackground (BLACK);
+    DrawTexturePro (scaledtex, src, dst, (Vector2) { 0, 0 }, 0.0f, WHITE);
 #ifdef __ANDROID__
     DrawTouchControls ();
 #endif

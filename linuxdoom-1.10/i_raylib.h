@@ -54,6 +54,10 @@ void RL_ShutdownVideo (void);
 // Uploads a width x height RGBA8 frame and presents it.
 void RL_Present (const unsigned char* rgba);
 
+// Uploads an already-upscaled (e.g. 1280x800 NPU super-resolved) RGBA8 frame
+// and presents it directly with bilinear filtering, letterboxed to 4:3.
+void RL_PresentScaled (const unsigned char* rgba, int width, int height);
+
 // True once the user asked to close the window.
 int RL_QuitRequested (void);
 
