@@ -12,7 +12,7 @@ _raylibver=5.5
 pkgdesc='DOOM (1997 Linux source release) running on raylib'
 arch=('x86_64')
 url='https://github.com/raydelto/raylib_DOOM'
-license=('GPL-2.0-only' 'LGPL-2.1-or-later' 'Zlib' 'MIT' 'MIT-0' 'WTFPL'
+license=('GPL-2.0-or-later' 'LGPL-2.1-or-later' 'Zlib' 'MIT' 'MIT-0' 'WTFPL'
          'LicenseRef-Khronos')
 # raylib is linked in statically. Its GLFW and miniaudio dlopen X11,
 # OpenGL and the sound libraries at run time, so namcap cannot see
