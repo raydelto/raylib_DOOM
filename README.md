@@ -669,3 +669,14 @@ with the compute puck and plays as on a phone.
   buffers, the unterminated sprite name list, undefined event queue
   increments, and a `memset` that cleared only part of the mouse and
   joystick button state.
+
+## License
+
+raylib DOOM is licensed under the GNU General Public License, version 2
+or (at your option) any later version (GPL-2.0-or-later). This covers
+id Software's DOOM source, which id re-released under the GNU GPL in
+1999 (see `LICENSE.TXT` and `README.TXT`), and the
+port's own code, which its author licenses under GPL version 2 or
+later. The Nuked OPL3 emulator (`linuxdoom-1.10/opl3.c`, `opl3.h`) is
+LGPL-2.1-or-later. Third-party software bundled in the release builds
+keeps its own licence; see the notice files under `packaging/`.

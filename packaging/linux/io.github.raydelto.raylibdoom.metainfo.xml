@@ -2,7 +2,7 @@
 <component type="desktop-application">
   <id>io.github.raydelto.raylibdoom</id>
   <metadata_license>FSFAP</metadata_license>
-  <project_license>GPL-2.0-only AND LGPL-2.1-or-later</project_license>
+  <project_license>GPL-2.0-or-later AND LGPL-2.1-or-later</project_license>
   <name>raylib DOOM</name>
   <summary>The 1997 Linux DOOM source release, running on raylib</summary>
   <developer id="io.github.raydelto">
